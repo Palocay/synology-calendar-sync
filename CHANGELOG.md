@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Updated dependencies (icalendar 7.3.2, holidays 0.109)
+
 ## 1.1.4
 
 - Updated dependencies (icalendar 7.3.0, holidays, pytest)
