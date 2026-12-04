@@ -2,6 +2,9 @@ services:
   synology-calendar-sync:
     image: palocay/synology-calendar-sync:latest
     container_name: synology-calendar-sync
+    # Optional: resolve your DDNS name to the NAS's local IP (see README)
+    # extra_hosts:
+    #   - "calendar.example.synology.me:192.168.1.10"
     environment:
       TZ: Europe/Berlin
       DAV_USERNAME: ${DAV_USERNAME}

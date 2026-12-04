@@ -5,6 +5,7 @@
 - `VERIFY_TLS` now also applies to CalDAV, so the NAS can be reached via its local IP
 - ICS subscriptions always verify certificates; new `ICS_n_VERIFY_TLS` for exceptions
 - Failed jobs are retried after 30 minutes (`RETRY_DELAY`), e.g. after a short network outage
+- README and example compose: tip for resolving a DDNS name to the local IP (`extra_hosts`)
 - Updated dependencies (vobject 0.9.10, GitHub Actions)
 
 ## 1.1.5

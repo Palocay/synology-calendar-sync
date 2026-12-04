@@ -97,7 +97,14 @@ This way the password in the container cannot access your files, and you cannot 
 
 Runs happen at fixed times: `SCHEDULE_TIME: "04:00"` with `4h` means 00:00, 04:00, 08:00, … Each job can have its own interval.
 
-> 💡 **Tip:** Since the container runs on the NAS itself, you can use the local address, e.g. `CALDAV_URL: https://192.168.1.10:5001/caldav/` with `VERIFY_TLS: "false"`. This avoids errors during the nightly reconnect of your internet connection (new IP, DDNS update).
+> 💡 **Tip:** If you use a DDNS name (e.g. `calendar.example.synology.me`), let the container resolve it to the NAS's local IP. Requests then stay in your home network, the certificate check keeps working, and the nightly reconnect of your internet connection (new IP, DDNS update) no longer causes errors:
+>
+> ```yaml
+>     extra_hosts:
+>       - "calendar.example.synology.me:192.168.1.10"
+> ```
+>
+> Alternatively, use the local address directly (`https://192.168.1.10:5001/caldav/`) with `VERIFY_TLS: "false"`.
 
 ### 🎂 Birthdays
 
