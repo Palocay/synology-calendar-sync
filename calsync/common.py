@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import time
+import warnings
 from dataclasses import dataclass
 from datetime import datetime, time as dt_time, timedelta, timezone
 from pathlib import Path
@@ -85,11 +86,15 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    verify_tls = env_bool("VERIFY_TLS", True)
+    if not verify_tls:
+        # Expected when talking to the NAS via its local IP; don't repeat it on every request.
+        warnings.filterwarnings("ignore", message="Unverified HTTPS request")
     return Settings(
         caldav_url=required_env("CALDAV_URL"),
         username=secret_env("DAV_USERNAME"),
         password=secret_env("DAV_PASSWORD"),
-        verify_tls=env_bool("VERIFY_TLS", True),
+        verify_tls=verify_tls,
         dry_run=env_bool("DRY_RUN", True),
         delete_stale=env_bool("DELETE_STALE_EVENTS", True),
         max_delete_percent=env_int("MAX_DELETE_PERCENT", 50, 0, 100),
@@ -135,6 +140,23 @@ def parse_interval(raw: str, setting: str = "SCHEDULE_INTERVAL") -> int:
         logging.getLogger("scheduler").warning("%s > 24h is not supported, using 24h.", setting)
         minutes = 1440
     return minutes
+
+
+def parse_retry_delay(raw: str) -> int | None:
+    """RETRY_DELAY: '30m' (default), '1h', ... or '0'/'off' to disable. Minutes or None."""
+    raw = (raw or "30m").strip().lower()
+    if raw in {"0", "off", "false", "no", "none"}:
+        return None
+    return parse_interval(raw, "RETRY_DELAY")
+
+
+def retry_time(now: datetime, slots: list[int], delay_min: int | None) -> datetime | None:
+    """When to retry a failed job: after delay_min, but only if that is
+    earlier than the job's next regular run (otherwise that run is the retry)."""
+    if not delay_min:
+        return None
+    candidate = now + timedelta(minutes=delay_min)
+    return candidate if candidate < next_run(now, slots) else None
 
 
 def daily_slots(start_min: int, interval_min: int) -> list[int]:
@@ -218,6 +240,7 @@ def get_calendar(settings: Settings, calendar_name: str):
         username=settings.username,
         password=settings.password,
         timeout=45,
+        ssl_verify_cert=settings.verify_tls,
     )
     try:
         names = []

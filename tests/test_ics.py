@@ -55,7 +55,8 @@ END:VCALENDAR
 
 def feed(**overrides):
     values = dict(number=1, name="Test", url="https://example.com/cal.ics", calendar="Test",
-                  interval="1h", past_days=None, username="", password="", reminders=())
+                  interval="1h", past_days=None, username="", password="", reminders=(),
+                  verify_tls=True)
     values.update(overrides)
     return ics.Feed(**values)
 

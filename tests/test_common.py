@@ -75,3 +75,28 @@ def test_reminder_offsets(raw, start, expected):
 def test_reminders_invalid(raw):
     with pytest.raises(RuntimeError):
         common.parse_reminders(raw)
+
+
+def test_retry_delay():
+    assert common.parse_retry_delay("") == 30
+    assert common.parse_retry_delay("1h") == 60
+    assert common.parse_retry_delay("off") is None
+    assert common.parse_retry_delay("0") is None
+
+
+def test_retry_before_next_regular_run():
+    slots = common.daily_slots(240, 1440)                      # daily at 04:00
+    now = datetime(2026, 12, 5, 4, 1, tzinfo=common.TZ)
+    assert common.retry_time(now, slots, 30) == datetime(2026, 12, 5, 4, 31, tzinfo=common.TZ)
+
+
+def test_no_retry_if_regular_run_is_sooner():
+    slots = common.daily_slots(0, 15)                          # every 15 minutes
+    now = datetime(2026, 12, 5, 4, 1, tzinfo=common.TZ)
+    assert common.retry_time(now, slots, 30) is None
+
+
+def test_retry_disabled():
+    slots = common.daily_slots(240, 1440)
+    now = datetime(2026, 12, 5, 4, 1, tzinfo=common.TZ)
+    assert common.retry_time(now, slots, None) is None

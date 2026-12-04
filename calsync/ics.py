@@ -19,7 +19,7 @@ from icalendar import Calendar
 from icalendar.prop import vText
 
 from .common import (
-    APP_VERSION, TZ, UTC, Desired, Reminder, Settings, deletion_blocked, env_int, env_str,
+    APP_VERSION, TZ, UTC, Desired, Reminder, Settings, deletion_blocked, env_bool, env_int, env_str,
     get_calendar, make_alarm, own_events, parse_reminders, prop_text, write_changes,
 )
 
@@ -41,6 +41,7 @@ class Feed:
     username: str
     password: str
     reminders: tuple[Reminder, ...] = ()
+    verify_tls: bool = True
 
     @property
     def key(self) -> str:
@@ -76,6 +77,7 @@ def load_feeds(default_interval: str) -> list[Feed]:
             username=env_str(p + "USERNAME"),
             password=env_str(p + "PASSWORD"),
             reminders=parse_reminders(env_str(p + "REMINDER"), p + "REMINDER"),
+            verify_tls=env_bool(p + "VERIFY_TLS", True),
         ))
     return feeds
 
@@ -89,7 +91,7 @@ def fetch_feed(feed: Feed, settings: Settings) -> Calendar:
         headers={"User-Agent": f"synology-calendar-sync/{APP_VERSION}"},
         auth=(feed.username, feed.password) if feed.username else None,
         timeout=60,
-        verify=settings.verify_tls,
+        verify=feed.verify_tls,
     )
     if response.status_code != 200:
         raise RuntimeError(f"Download failed: HTTP {response.status_code}")

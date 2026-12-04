@@ -90,11 +90,14 @@ This way the password in the container cannot access your files, and you cannot 
 | `RUN_ON_START` | `true` | run all jobs when the container starts |
 | `DELETE_STALE_EVENTS` | `true` | delete own events that disappeared from the source |
 | `MAX_DELETE_PERCENT` | `50` | deletion protection, see below |
-| `VERIFY_TLS` | `true` | verify TLS certificates (`false` for self-signed) |
+| `VERIFY_TLS` | `true` | verify the NAS certificate for CalDAV/CardDAV (`false` when using the local IP) |
+| `RETRY_DELAY` | `30m` | retry a failed job after this time (if the next regular run is later), `off` to disable |
 | `LOG_LEVEL` | `INFO` | `DEBUG` lists every event |
 | `TZ` | `Europe/Berlin` | time zone |
 
 Runs happen at fixed times: `SCHEDULE_TIME: "04:00"` with `4h` means 00:00, 04:00, 08:00, … Each job can have its own interval.
+
+> 💡 **Tip:** Since the container runs on the NAS itself, you can use the local address, e.g. `CALDAV_URL: https://192.168.1.10:5001/caldav/` with `VERIFY_TLS: "false"`. This avoids errors during the nightly reconnect of your internet connection (new IP, DDNS update).
 
 ### 🎂 Birthdays
 
@@ -142,6 +145,7 @@ Number the subscriptions `1`, `2`, `3`, …
 | `ICS_1_NAME` | no | name in the log (default: calendar name) |
 | `ICS_1_PAST_DAYS` | no | skip events that ended more than *n* days ago (default: keep all) |
 | `ICS_1_REMINDER` | no | reminder(s), replaces the feed's own reminders, see [Reminders](#-reminders) |
+| `ICS_1_VERIFY_TLS` | no | `false` to skip the certificate check for this feed (default: `true`) |
 | `ICS_1_USERNAME` / `ICS_1_PASSWORD` | no | if the URL requires HTTP basic auth |
 
 Example:

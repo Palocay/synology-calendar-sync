@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- `VERIFY_TLS` now also applies to CalDAV, so the NAS can be reached via its local IP
+- ICS subscriptions always verify certificates; new `ICS_n_VERIFY_TLS` for exceptions
+- Failed jobs are retried after 30 minutes (`RETRY_DELAY`), e.g. after a short network outage
+- Updated dependencies (vobject 0.9.10, GitHub Actions)
+
 ## 1.1.5
 
 - Updated dependencies (icalendar 7.3.2, holidays 0.109)

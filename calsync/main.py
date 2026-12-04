@@ -14,7 +14,8 @@ from typing import Callable
 from . import birthdays, ics, public_holidays
 from .common import (
     APP_VERSION, TZ, daily_slots, env_bool, env_str, format_slots, load_settings,
-    next_run, parse_hhmm, parse_interval, setup_logging, sleep_until,
+    next_run, parse_hhmm, parse_interval, parse_retry_delay, retry_time, setup_logging,
+    sleep_until,
 )
 
 HEALTH_FILE = Path("/tmp/synology-calendar-sync.health")
@@ -27,6 +28,7 @@ class Job:
     interval_min: int
     slots: list[int]
     run: Callable[[], None]
+    retry_at: datetime | None = None      # set after a failed run
 
 
 def build_jobs() -> list[Job]:
@@ -89,17 +91,21 @@ def healthcheck() -> int:
 # --------------------------------------------------------------------------- #
 # Main
 # --------------------------------------------------------------------------- #
-def run_job(job: Job) -> None:
+def run_job(job: Job, retry_delay: int | None = None) -> None:
     try:
         job.run()
+        job.retry_at = None
         mark_healthy(job)
     except Exception as exc:
+        # Retry sooner than the next regular run, e.g. after a short network outage.
+        job.retry_at = retry_time(datetime.now(TZ), job.slots, retry_delay)
+        retry = f" - retrying at {job.retry_at:%H:%M}" if job.retry_at else ""
         # Full traceback only at DEBUG level, otherwise a single line.
         logger = logging.getLogger(job.name)
         if logger.isEnabledFor(logging.DEBUG):
-            logger.exception("Sync failed.")
+            logger.exception("Sync failed%s.", retry)
         else:
-            logger.error("Sync failed: %s: %s", type(exc).__name__, exc)
+            logger.error("Sync failed: %s: %s%s", type(exc).__name__, exc, retry)
 
 
 def main() -> None:
@@ -119,6 +125,7 @@ def main() -> None:
 
     try:
         jobs = build_jobs()
+        retry_delay = parse_retry_delay(env_str("RETRY_DELAY"))
     except RuntimeError as exc:
         log.error("Configuration error: %s", exc)
         sys.exit(2)
@@ -137,18 +144,23 @@ def main() -> None:
 
     if env_bool("RUN_ON_START", True):
         for job in jobs:
-            run_job(job)
+            run_job(job, retry_delay)
 
     while True:
         now = datetime.now(TZ)
-        upcoming = [(next_run(now, job.slots), job) for job in jobs]
+        upcoming = []
+        for job in jobs:
+            when = next_run(now, job.slots)
+            if job.retry_at and job.retry_at < when:
+                when = job.retry_at
+            upcoming.append((when, job))
         target = min(t for t, _ in upcoming)
         due = [job for t, job in upcoming if t == target]
         log.debug("Next run: %s (%s)", target.strftime("%Y-%m-%d %H:%M"),
                   ", ".join(j.name for j in due))
         sleep_until(target)
         for job in due:
-            run_job(job)
+            run_job(job, retry_delay)
 
 
 if __name__ == "__main__":
